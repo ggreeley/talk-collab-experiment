@@ -19,7 +19,7 @@
   .hint { color:var(--muted); font-size:clamp(14px,1.5vw,20px); margin-top:1.2em; }
   #count { font-family:Georgia,serif; font-size:clamp(120px,28vw,420px); font-weight:700; color:var(--cobalt); line-height:1; }
   #cap { font-size:clamp(24px,3vw,44px); color:var(--muted); }
-  #word { font-family:Georgia,"Times New Roman",serif; font-size:clamp(72px,16vw,260px); font-weight:700; color:var(--text); letter-spacing:.01em; }
+  #word { font-family:"Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif; font-size:clamp(72px,16vw,260px); font-weight:700; color:var(--text); letter-spacing:.01em; }
   #fix { font-size:clamp(90px,18vw,300px); font-weight:300; color:var(--muted); line-height:1; }
   /* final screen */
   #end { flex-direction:row; gap:5vw; text-align:left; }
@@ -82,12 +82,39 @@
   var timers = [], state = "intro";
 
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  // Blocked presentation: one category/list at a time. Category order shuffled per run;
-  // within-block order shuffled for categorized lists, kept in strength order for DRM lists.
-  function buildSequence() {
-    var keys = Object.keys(SET.groups); if (SHUFFLE) keys = shuffle(keys);
-    var seq = []; keys.forEach(function (k) { var ws = SET.groups[k]; seq = seq.concat(SHUFFLE && setKey === "cat" ? shuffle(ws) : ws); });
+  // Categorized list: pseudo-random order with no two items from the same category adjacent.
+  // (Random draw among categories != previous one, weighted by remaining items; restart on a dead end.)
+  function interleave() {
+    var keys = Object.keys(SET.groups);
+    for (var attempt = 0; attempt < 5000; attempt++) {
+      var left = {}; keys.forEach(function (k) { left[k] = shuffle(SET.groups[k]); });
+      var seq = [], last = null, ok = true, total = keys.reduce(function (n, k) { return n + left[k].length; }, 0);
+      for (var n = 0; n < total; n++) {
+        var cands = keys.filter(function (k) { return k !== last && left[k].length; });
+        if (!cands.length) { ok = false; break; }
+        var w = cands.reduce(function (a, k) { return a + left[k].length; }, 0), r = Math.random() * w, pick = cands[cands.length - 1];
+        for (var c = 0; c < cands.length; c++) { r -= left[cands[c]].length; if (r < 0) { pick = cands[c]; break; } }
+        seq.push(left[pick].pop()); last = pick;
+      }
+      if (ok) return seq;
+    }
+    return null;
+  }
+  // Fixed order (shuffle=0): round-robin across categories, which is also never adjacent-same.
+  function roundRobin() {
+    var keys = Object.keys(SET.groups), seq = [], i;
+    for (i = 0; i < 6; i++) keys.forEach(function (k) { if (SET.groups[k][i]) seq.push(SET.groups[k][i]); });
     return seq;
+  }
+  // DRM lists stay blocked: one list at a time (list order shuffled, strength order within a list kept).
+  function blocked() {
+    var keys = Object.keys(SET.groups); if (SHUFFLE) keys = shuffle(keys);
+    var seq = []; keys.forEach(function (k) { seq = seq.concat(SET.groups[k]); });
+    return seq;
+  }
+  function buildSequence() {
+    if (setKey === "drm") return blocked();
+    return (SHUFFLE && interleave()) || roundRobin();
   }
   function show(id) { ["intro", "countdown", "stim", "end"].forEach(function (s) { $(s).classList.toggle("active", s === id); }); state = id; }
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
