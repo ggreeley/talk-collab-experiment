@@ -2,6 +2,8 @@
 
 Live collaborative-recall demo for a talk. Static site, no backend, nothing is stored or sent anywhere.
 
+- `index.html` presenter launcher (pick list, open encoding / summary / participant page).
+- `encoding/` projector page so no word slides are needed: instructions -> 3-2-1 -> 30 words (3 s each, 0.8 s fixation) -> "Now recall" screen with QR code. Keys: Space/click begin, R restart, F fullscreen. Blocked by category/list, block order shuffled each run (`?shuffle=0` for fixed order). URL options `?set=drm`, `wd`/`fx`/`cd` (ms) for timing. Drop `encoding/qr.png` (or `qr-drm.png` for DRM) to replace the placeholder; the participant URL is printed under it.
 - `experiment/` phone page. Each phone flips a coin (sticky for the browser session via sessionStorage: a refresh keeps it, a fresh QR scan or new tab re-rolls): **solo** or **with simulated partner**. 120 s chat-style recall; scored client-side; report at the end for people to read out.
 - `summary/` presenter page. Type each announced count into the matching column; descriptives, Welch t-test, Cohen's d, and a dot plot / histogram update live. Inline SVG, no CDN, works offline.
 - `words.js` the only place word lists live (`cat` = 5 categories x 6; `drm` = 5 lists x 6, lures not studied). **Verify the DRM associates against Stadler et al. (1999) before the talk.**

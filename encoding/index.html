@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study the Words</title>
+<style>
+  :root { --cobalt:#004aad; --text:#1a2238; --muted:#6b7691; --line:#d3dcf0; --tint:#e6edfa; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#fff; color:var(--text);
+    font-family:"Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif; }
+  body.running { cursor:none; }
+  .screen { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4vw; }
+  .screen.active { display:flex; }
+  h1 { font-family:Georgia,"Times New Roman",serif; color:var(--cobalt); font-size:clamp(36px,6vw,84px); margin:0 0 .3em; }
+  ol { text-align:left; font-size:clamp(22px,3vw,40px); line-height:1.45; max-width:22em; margin:0 0 1.2em; padding-left:1.3em; }
+  ol li { margin-bottom:.4em; } ol b { color:var(--cobalt); }
+  .go { font-size:clamp(20px,2.4vw,32px); font-weight:700; background:var(--cobalt); color:#fff; border:0; border-radius:16px; padding:.5em 1.6em; cursor:pointer; }
+  .hint { color:var(--muted); font-size:clamp(14px,1.5vw,20px); margin-top:1.2em; }
+  #count { font-family:Georgia,serif; font-size:clamp(120px,28vw,420px); font-weight:700; color:var(--cobalt); line-height:1; }
+  #cap { font-size:clamp(24px,3vw,44px); color:var(--muted); }
+  #word { font-family:Georgia,"Times New Roman",serif; font-size:clamp(72px,16vw,260px); font-weight:700; color:var(--text); letter-spacing:.01em; }
+  #fix { font-size:clamp(90px,18vw,300px); font-weight:300; color:var(--muted); line-height:1; }
+  /* final screen */
+  #end { flex-direction:row; gap:5vw; text-align:left; }
+  #end.active { display:flex; }
+  .qrbox { width:min(38vw,70vh); aspect-ratio:1; border:4px dashed var(--cobalt); border-radius:24px; display:grid; place-items:center; text-align:center;
+    color:var(--cobalt); font-weight:700; font-size:clamp(20px,2.6vw,38px); background:var(--tint); overflow:hidden; }
+  .qrbox img { width:100%; height:100%; object-fit:contain; display:block; background:#fff; }
+  .url { font-family:ui-monospace,Menlo,monospace; font-size:clamp(14px,1.6vw,24px); color:var(--muted); margin-top:.8em; word-break:break-all; }
+  #end ol { font-size:clamp(22px,2.6vw,38px); }
+  .corner { position:fixed; right:14px; bottom:10px; color:var(--muted); font-size:13px; opacity:.7; }
+  body.running .corner { display:none; }
+  @media (max-width:760px) { #end { flex-direction:column; } .qrbox { width:min(70vw,45vh); } }
+</style>
+</head>
+<body>
+
+<section id="intro" class="screen active">
+  <h1>Study the words</h1>
+  <ol>
+    <li>You will see <b id="nWords">30</b> words, one at a time, about <b>3 seconds</b> each.</li>
+    <li>Study each word. You will be tested on your memory for them afterward.</li>
+    <li>Please <b>don't write anything down</b>, and keep your phone in your pocket until I say.</li>
+  </ol>
+  <button class="go" id="begin">Begin</button>
+  <div class="hint">Space or click to begin &middot; R restart &middot; F fullscreen</div>
+</section>
+
+<section id="countdown" class="screen">
+  <div id="cap">Get ready</div>
+  <div id="count">3</div>
+</section>
+
+<section id="stim" class="screen"><div id="fix">+</div><div id="word" hidden></div></section>
+
+<section id="end" class="screen">
+  <div>
+    <div class="qrbox" id="qrbox"><img id="qrimg" alt="QR code to the recall task" hidden><span id="qrph">QR CODE<br>(placeholder)</span></div>
+    <div class="url" id="url"></div>
+  </div>
+  <div>
+    <h1>Now recall</h1>
+    <ol>
+      <li><b>Scan the QR code</b> with your phone.</li>
+      <li>Type the words you studied, <b>one word at a time</b>, then tap <b>Submit word</b>.</li>
+      <li>You have <b>2 minutes</b>. Wait for my signal to start.</li>
+    </ol>
+  </div>
+</section>
+
+<div class="corner">R restart &middot; F fullscreen</div>
+
+<script src="../words.js"></script>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var setKey = qs.get("set") === "drm" ? "drm" : "cat", SET = WORD_SETS[setKey];
+  var WORD_MS = parseInt(qs.get("wd"), 10) || 3000, FIX_MS = parseInt(qs.get("fx"), 10) || 800, CD_MS = parseInt(qs.get("cd"), 10) || 1000;
+  var SHUFFLE = qs.get("shuffle") !== "0";
+  var $ = function (id) { return document.getElementById(id); };
+  var timers = [], state = "intro";
+
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  // Blocked presentation: one category/list at a time. Category order shuffled per run;
+  // within-block order shuffled for categorized lists, kept in strength order for DRM lists.
+  function buildSequence() {
+    var keys = Object.keys(SET.groups); if (SHUFFLE) keys = shuffle(keys);
+    var seq = []; keys.forEach(function (k) { var ws = SET.groups[k]; seq = seq.concat(SHUFFLE && setKey === "cat" ? shuffle(ws) : ws); });
+    return seq;
+  }
+  function show(id) { ["intro", "countdown", "stim", "end"].forEach(function (s) { $(s).classList.toggle("active", s === id); }); state = id; }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clear() { timers.forEach(clearTimeout); timers = []; }
+
+  $("nWords").textContent = Object.keys(SET.groups).reduce(function (n, k) { return n + SET.groups[k].length; }, 0);
+
+  function reset() { clear(); document.body.classList.remove("running"); show("intro"); }
+
+  function begin() {
+    if (state !== "intro") return;
+    clear(); document.body.classList.add("running"); show("countdown");
+    var n = 3; $("count").textContent = n;
+    (function step() {
+      if (n > 1) { later(function () { n--; $("count").textContent = n; step(); }, CD_MS); }
+      else later(runWords, CD_MS);
+    })();
+  }
+
+  function runWords() {
+    var seq = buildSequence(), i = 0; window.__seq = seq;
+    show("stim"); $("word").hidden = true; $("fix").hidden = false;
+    (function next() {
+      $("word").hidden = true; $("fix").hidden = false;
+      later(function () {
+        if (i >= seq.length) { finish(); return; }
+        $("fix").hidden = true; $("word").textContent = seq[i]; $("word").hidden = false; i++;
+        later(next, WORD_MS);
+      }, FIX_MS);
+    })();
+  }
+
+  function finish() {
+    document.body.classList.remove("running"); show("end");
+    var base = location.href.replace(/encoding\/[^?]*(\?.*)?$/, "experiment/");
+    $("url").textContent = base + (setKey === "drm" ? "?set=drm" : "");
+  }
+
+  // Optional: drop a real QR image at encoding/qr.png (or qr-drm.png) and it replaces the placeholder.
+  var img = $("qrimg");
+  img.onload = function () { img.hidden = false; $("qrph").hidden = true; };
+  img.src = setKey === "drm" ? "qr-drm.png" : "qr.png";
+
+  $("begin").addEventListener("click", begin);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); begin(); }
+    else if (e.key === "r" || e.key === "R" || e.key === "Escape") reset();
+    else if (e.key === "f" || e.key === "F") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+  });
+})();
+</script>
+</body>
+</html>

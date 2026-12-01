@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collaborative Recall Demo</title>
+<style>
+  :root { --cobalt:#004aad; --text:#1a2238; --muted:#6b7691; --line:#d3dcf0; --tint:#e6edfa; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--text); font-family:"Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif; display:grid; place-items:center; min-height:100vh; padding:24px; }
+  main { width:min(640px,100%); }
+  h1 { font-family:Georgia,serif; color:var(--cobalt); font-size:34px; margin:0 0 4px; }
+  p { color:var(--muted); margin:0 0 20px; }
+  .set { display:flex; gap:8px; margin-bottom:18px; }
+  .set button { flex:1; font:inherit; padding:10px; border:1.5px solid var(--line); background:#fff; border-radius:12px; cursor:pointer; }
+  .set button.on { background:var(--cobalt); color:#fff; border-color:var(--cobalt); font-weight:700; }
+  a.card { display:block; text-decoration:none; color:inherit; border:1.5px solid var(--line); border-radius:16px; padding:16px 18px; margin-bottom:12px; background:var(--tint); }
+  a.card:hover { border-color:var(--cobalt); }
+  a.card b { color:var(--cobalt); font-size:20px; display:block; } a.card span { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Collaborative recall demo</h1>
+  <p>Presenter launcher. Open the encoding and summary pages in a second browser window before the talk.</p>
+  <div class="set"><button data-set="cat" class="on">Categorized list</button><button data-set="drm">DRM lists</button></div>
+  <a class="card" id="enc" href="encoding/"><b>1. Encoding</b><span>Instructions, countdown, 30 words at 3 s each, then QR code slide</span></a>
+  <a class="card" id="sum" href="summary/"><b>2. Summary</b><span>Type in announced counts; descriptives, test and plot</span></a>
+  <a class="card" id="exp" href="experiment/"><b>Participant page (test on your phone)</b><span>Same page the QR code opens. Add ?cond=partner to force a condition.</span></a>
+</main>
+<script>
+  var set = "cat";
+  function apply() {
+    var q = set === "drm" ? "?set=drm" : "";
+    document.getElementById("enc").href = "encoding/" + q;
+    document.getElementById("exp").href = "experiment/" + q;
+    [].forEach.call(document.querySelectorAll(".set button"), function (b) { b.classList.toggle("on", b.dataset.set === set); });
+  }
+  [].forEach.call(document.querySelectorAll(".set button"), function (b) { b.onclick = function () { set = b.dataset.set; apply(); }; });
+  apply();
+</script>
+</body>
+</html>
