@@ -33,6 +33,9 @@
   table { border-collapse:collapse; width:100%; font-size:18px; font-variant-numeric:tabular-nums; }
   th, td { padding:7px 8px; text-align:right; border-bottom:1px solid var(--line); } th:first-child, td:first-child { text-align:left; }
   th { color:var(--muted); font-weight:600; font-size:14px; text-transform:uppercase; letter-spacing:.04em; }
+  tr.mean td { background:var(--chip); font-weight:700; border-top:3px solid var(--maroon); border-bottom:3px solid var(--maroon); }
+  tr.mean td:first-child { border-left:3px solid var(--maroon); border-radius:10px 0 0 10px; }
+  tr.mean td:last-child { border-right:3px solid var(--maroon); border-radius:0 10px 10px 0; }
   .diff { font-size:20px; line-height:1.5; margin-top:12px; } .diff small { color:var(--muted); font-size:14px; display:block; }
   .tabs { display:flex; gap:6px; margin-bottom:6px; } .tabs button.on { background:var(--maroon); color:#fff; border-color:var(--maroon); }
   svg text { fill:var(--text); font-family:inherit; } svg .ax { stroke:var(--line); } svg .muted { fill:var(--muted); }
@@ -51,7 +54,7 @@
     <span class="toast" id="toast"></span>
     <span class="tools" style="display:flex; gap:8px; flex-wrap:wrap">
       <button id="demo">Load demo data</button>
-      <button id="csv">Copy CSV</button>
+      <button id="csv">Download CSV</button>
       <button id="clear">Clear</button>
     </span>
     <button id="theme">Dark</button>
@@ -115,13 +118,12 @@
     var D = state.vals.map(Stats.describe), t = $("#stats");
     t.innerHTML = "<tr><th></th><th>" + esc(state.names[0]) + "</th><th>" + esc(state.names[1]) + "</th></tr>" +
       [["n", "n", 0], ["Mean", "mean", 1], ["SD", "sd", 1], ["Median", "median", 1], ["Min", "min", 0], ["Max", "max", 0]].map(function (r) {
-        return "<tr><td>" + r[0] + "</td><td>" + (r[1] === "n" ? D[0].n : f(D[0][r[1]], r[2])) + "</td><td>" + (r[1] === "n" ? D[1].n : f(D[1][r[1]], r[2])) + "</td></tr>";
+        return "<tr" + (r[1] === "mean" ? ' class="mean"' : "") + "><td>" + r[0] + "</td><td>" + (r[1] === "n" ? D[0].n : f(D[0][r[1]], r[2])) + "</td><td>" + (r[1] === "n" ? D[1].n : f(D[1][r[1]], r[2])) + "</td></tr>";
       }).join("");
     var c = Stats.compare(state.vals[0], state.vals[1]), d = $("#diff");
     if (!c) { d.innerHTML = "<small>Add at least 2 values per condition for a test.</small>"; return; }
     var p = c.p < 0.001 ? "< .001" : "= " + c.p.toFixed(3).replace(/^0/, "");
-    d.innerHTML = "<b>" + esc(state.names[1]) + " − " + esc(state.names[0]) + " = " + (c.diff >= 0 ? "+" : "") + f(c.diff, 1) + " words</b>" +
-      "<small>Welch t(" + f(c.df, 1) + ") = " + f(c.t, 2) + ", p " + p + ", Cohen’s d = " + f(c.d, 2) + "</small>";
+    d.innerHTML = "<b>Welch t(" + f(c.df, 1) + ") = " + f(c.t, 2) + ", p " + p + ", Cohen’s d = " + f(c.d, 2) + "</b>";
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
@@ -194,8 +196,10 @@
   $("#clear").onclick = function () { if (confirm("Clear all entered values?")) { state.vals = [[], []]; save(); render(); } };
   $("#csv").onclick = function () {
     var rows = ["condition,words"]; state.vals.forEach(function (a, g) { a.forEach(function (v) { rows.push('"' + state.names[g].replace(/"/g, '""') + '",' + v); }); });
-    var txt = rows.join("\n");
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast("CSV copied"); }, function () { prompt("Copy CSV:", txt); });
+    var blob = new Blob([rows.join("\n") + "\n"], { type: "text/csv;charset=utf-8" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = "recall-data-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast("CSV downloaded");
   };
   $("#proj").onclick = function () { document.body.classList.toggle("proj"); $("#proj").textContent = document.body.classList.contains("proj") ? "Exit projector mode" : "Projector mode"; };
   $("#theme").onclick = function () { document.body.classList.toggle("dark"); $("#theme").textContent = document.body.classList.contains("dark") ? "Light" : "Dark"; };
