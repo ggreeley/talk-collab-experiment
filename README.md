@@ -1,0 +1,32 @@
+# talk-collab-experiment
+
+Live collaborative-recall demo for a talk. Static site, no backend, nothing is stored or sent anywhere.
+
+- `experiment/` phone page. Each phone flips a coin (sticky via localStorage): **solo** or **with simulated partner**. 120 s chat-style recall; scored client-side; report at the end for people to read out.
+- `summary/` presenter page. Type each announced count into the matching column; descriptives, Welch t-test, Cohen's d, and a dot plot / histogram update live. Inline SVG, no CDN, works offline.
+- `words.js` the only place word lists live (`cat` = 5 categories x 6; `drm` = 5 lists x 6, lures not studied). **Verify the DRM associates against Stadler et al. (1999) before the talk.**
+- `tests/` `node tests/scoring.test.js && node tests/stats.test.js`
+
+## URL parameters (experiment)
+| param | effect |
+|---|---|
+| `set=drm` | use the DRM list (default `cat`) |
+| `cond=solo` / `cond=partner` | force a condition (testing) |
+| `t=20` | recall seconds (default 120) |
+| `lure=1` | DRM only: partner "recalls" one critical lure |
+| `reset=1` | clear the sticky condition and saved result on this phone |
+
+The QR code should point at `.../experiment/` (plus `?set=drm` if using DRM). After testing on your own phone, open once with `?reset=1`.
+
+## Scoring rules
+Lowercase/trim; plurals credited; one-letter typo credited only when both words are 5+ letters and unambiguous. Any duplicate submission is a repeat; words the partner already said earn no credit; non-list words are "other"; DRM critical lures are tallied separately and never count as correct. Partner never says a word the participant already got.
+
+## Deploy (GitHub Pages)
+This repo holds research material, so publish this folder from its own **public** repo:
+```
+cd talk-collab-experiment
+git init -b main && git add . && git commit -m "Collab recall demo"
+gh repo create <name> --public --source . --push
+gh api -X POST repos/<you>/<name>/pages -f "source[branch]=main" -f "source[path]=/"
+```
+Site URL: `https://<you>.github.io/<name>/experiment/` (summary at `/summary/`). Test on a real phone on cellular before the talk.

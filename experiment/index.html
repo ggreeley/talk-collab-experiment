@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Recall</title>
+<style>
+  :root {
+    --bg: #ffffff; --card-line: #e4d8bf; --bubble: #f3ead7; --text: #2e2224; --muted: #8a7a72;
+    --maroon: #7a1f2b; --maroon-dark: #5c1520; --warn: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #app { height: var(--app-h, 100dvh); display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
+  .screen { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .screen.active { display: flex; }
+  h1 { font-family: Georgia, "Times New Roman", serif; color: var(--maroon); font-size: 26px; margin: 0 0 6px; }
+
+  /* intro + report */
+  .page { padding: 28px 20px 24px; overflow-y: auto; flex: 1; }
+  ol.steps { padding-left: 0; list-style: none; counter-reset: s; margin: 18px 0; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 44px; font-size: 18px; line-height: 1.35; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--maroon); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 15px; }
+  ol.steps li b { color: var(--maroon); }
+  .partner-note { background: var(--bubble); border-radius: 12px; padding: 12px 14px; font-size: 17px; margin: 8px 0 18px; }
+  button.primary { width: 100%; font-size: 19px; font-weight: 700; padding: 16px; border: 0; border-radius: 14px;
+    background: var(--maroon); color: #fff; cursor: pointer; }
+  button.primary:active { background: var(--maroon-dark); }
+  .hint { color: var(--muted); font-size: 14px; text-align: center; margin-top: 12px; }
+
+  /* chat */
+  .chat-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--card-line); background: #fff; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--bubble); display: grid; place-items: center; font-size: 20px; }
+  .who { flex: 1; line-height: 1.15; } .who b { font-size: 17px; } .who small { display: block; color: var(--muted); font-size: 12px; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 20px; color: var(--maroon); min-width: 56px; text-align: right; }
+  .bar { height: 4px; background: var(--card-line); } .bar > i { display: block; height: 100%; width: 100%; background: var(--maroon); transform-origin: left; }
+  .banner { background: #fff7e0; border-bottom: 1px solid #ecd9a0; padding: 8px 14px; font-size: 14px; line-height: 1.3; }
+  #msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: #fbf8f1; }
+  .b { max-width: 78%; padding: 9px 14px; border-radius: 18px; font-size: 18px; line-height: 1.25; word-break: break-word; animation: pop .15s ease-out; }
+  .b.me { align-self: flex-end; background: var(--maroon); color: #fff; border-bottom-right-radius: 5px; }
+  .b.them { align-self: flex-start; background: var(--bubble); border-bottom-left-radius: 5px; }
+  .b.sys { align-self: center; background: transparent; color: var(--muted); font-size: 13px; padding: 2px; }
+  .b.typing { display: inline-flex; gap: 4px; padding: 13px 14px; }
+  .b.typing i { width: 7px; height: 7px; border-radius: 50%; background: #a99a8f; animation: blink 1s infinite; }
+  .b.typing i:nth-child(2) { animation-delay: .15s; } .b.typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  form#composer { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--card-line); background: #fff; }
+  #word { flex: 1; min-width: 0; font-size: 18px; padding: 12px 14px; border: 1.5px solid var(--card-line); border-radius: 22px; outline: none; }
+  #word:focus { border-color: var(--maroon); }
+  #send { font-size: 16px; font-weight: 700; padding: 0 16px; border: 0; border-radius: 22px; background: var(--maroon); color: #fff; white-space: nowrap; }
+  #send:disabled, #word:disabled { opacity: .45; }
+  #warn { color: var(--warn); font-size: 13px; min-height: 18px; padding: 0 16px 0; background: #fff; }
+
+  /* report */
+  .readout { background: var(--bubble); border-radius: 16px; padding: 18px; text-align: center; margin: 16px 0; }
+  .readout .big { font-family: Georgia, serif; font-size: 72px; font-weight: 700; color: var(--maroon); line-height: 1; }
+  .readout .lbl { font-size: 17px; margin-top: 6px; }
+  .say { border: 2px dashed var(--maroon); border-radius: 14px; padding: 12px; text-align: center; font-size: 18px; margin-bottom: 16px; }
+  .say b { color: var(--maroon); font-size: 22px; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--card-line); font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .chip { background: #f1ece2; border-radius: 12px; padding: 3px 10px; font-size: 14px; }
+  .chip.ok { background: #e6efe0; } .chip.lure { background: #fbe3e6; }
+  h3 { margin: 16px 0 2px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="intro" class="screen active">
+    <div class="page">
+      <h1>Word recall</h1>
+      <div style="color:var(--muted)">Recall as many words as you can.</div>
+      <ol class="steps">
+        <li>Recall the words from the list you just studied on the screen.</li>
+        <li>Type <b>one word at a time</b>, then tap <b>Submit word</b>. Do this for every word you remember.</li>
+        <li id="step3"></li>
+        <li>You have <b id="mins">2 minutes</b>. Wait for the speaker to say go.</li>
+      </ol>
+      <div id="partnerNote" class="partner-note" hidden>
+        <b>You have a partner.</b> Their words will show up in the chat as they remember them. Keep an eye on the chat while you recall.
+      </div>
+      <button class="primary" id="start">Start recall</button>
+      <div class="hint">Nothing you type is saved or sent anywhere.</div>
+    </div>
+  </section>
+
+  <section id="chat" class="screen">
+    <div class="chat-head">
+      <div class="avatar" id="avatar">&#9997;</div>
+      <div class="who"><b id="whoName">You</b><small id="whoSub">recalling</small></div>
+      <div class="timer" id="timer">2:00</div>
+    </div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="banner" id="banner"></div>
+    <div id="msgs" aria-live="polite"></div>
+    <div id="warn"></div>
+    <form id="composer" autocomplete="off">
+      <input id="word" type="text" inputmode="text" enterkeyhint="send" placeholder="One word..."
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type one word">
+      <button id="send" type="submit">Submit word</button>
+    </form>
+  </section>
+
+  <section id="report" class="screen">
+    <div class="page">
+      <h1>Time's up</h1>
+      <div class="readout"><div class="big" id="rCount">0</div><div class="lbl">words recalled correctly</div></div>
+      <div class="say" id="rSay"></div>
+      <div id="rDetails"></div>
+      <div class="hint">Nothing was saved or sent anywhere.</div>
+    </div>
+  </section>
+
+</div>
+
+<script src="../words.js"></script>
+<script src="scoring.js"></script>
+<script>
+(function () {
+  // ---------- config (URL overrides for testing) ----------
+  var qs = new URLSearchParams(location.search);
+  var STORE = "tce-exp-v1";
+  function store(get, val) {
+    try { if (get) return JSON.parse(localStorage.getItem(STORE) || "null"); localStorage.setItem(STORE, JSON.stringify(val)); } catch (e) {}
+    return null;
+  }
+  if (qs.has("reset")) { try { localStorage.removeItem(STORE); } catch (e) {} qs.delete("reset"); history.replaceState(null, "", location.pathname + (qs.toString() ? "?" + qs : "")); }
+
+  var setKey = qs.get("set") === "drm" ? "drm" : "cat";
+  var DURATION = Math.max(10, parseInt(qs.get("t"), 10) || 120);
+  var LURE_ON = qs.get("lure") === "1" && setKey === "drm";
+  var SET = WORD_SETS[setKey];
+  var TARGETS = [].concat.apply([], Object.keys(SET.groups).map(function (k) { return SET.groups[k]; }));
+
+  var saved = store(true) || {};
+  var cond = qs.get("cond");
+  if (cond !== "solo" && cond !== "partner") cond = saved.cond || (Math.random() < 0.5 ? "solo" : "partner");
+  if (!saved.cond || qs.get("cond")) { saved.cond = cond; if (!qs.get("cond")) store(false, saved); }
+  var isPartner = cond === "partner";
+
+  // ---------- helpers ----------
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) { ["intro", "chat", "report"].forEach(function (s) { $(s).classList.toggle("active", s === id); }); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function vv() { var h = window.visualViewport ? window.visualViewport.height : window.innerHeight; document.documentElement.style.setProperty("--app-h", h + "px"); }
+  vv(); if (window.visualViewport) window.visualViewport.addEventListener("resize", vv); window.addEventListener("resize", vv);
+
+  // ---------- intro text by condition ----------
+  $("mins").textContent = DURATION % 60 === 0 ? (DURATION / 60) + (DURATION === 60 ? " minute" : " minutes") : DURATION + " seconds";
+  $("step3").innerHTML = isPartner
+    ? "You are recalling <b>with a partner</b>. You don't need to repeat words your partner has already said."
+    : "You are recalling <b>on your own</b>.";
+  $("partnerNote").hidden = !isPartner;
+  $("timer").textContent = fmt(DURATION);
+
+  // ---------- already finished? show report on reload ----------
+  if (saved.result) { renderReport(saved.result); show("report"); }
+
+  // ---------- chat ----------
+  var scorer, timers = [], t0, running = false, tick;
+  function bubble(kind, text) {
+    var el = document.createElement("div"); el.className = "b " + kind; el.textContent = text;
+    $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; return el;
+  }
+  function typingBubble() {
+    var el = document.createElement("div"); el.className = "b them typing"; el.innerHTML = "<i></i><i></i><i></i>";
+    $("msgs").appendChild(el); $("msgs").scrollTop = $("msgs").scrollHeight; return el;
+  }
+  function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
+
+  // ---------- simulated partner ----------
+  // ~9-12 words, front-loaded: gaps start ~6s and grow; occasional quick second word.
+  function runPartner() {
+    var total = Math.round(rnd(9, 12)), said = 0, idx = 0;
+    var lureAt = LURE_ON ? Math.round(rnd(2, 5)) : -1;
+    function next(delayMs) {
+      if (!running || said >= total) return;
+      later(function () {
+        if (!running) return;
+        var pool = scorer.partnerPool(), w, lureNow = (idx === lureAt);
+        if (lureNow) { var L = SET.lures.filter(function (l) { return !scorer.seenOther["lure:" + l]; }); w = L[Math.floor(Math.random() * L.length)]; }
+        if (!w) { if (!pool.length) return; w = pool[Math.floor(Math.random() * pool.length)]; }
+        var ty = typingBubble(), typeMs = rnd(900, 1800) + w.length * 90;
+        $("whoSub").textContent = "typing...";
+        later(function () {
+          if (!running) { ty.remove(); return; }
+          // re-check: participant may have just submitted this word while partner was "typing"
+          if (!lureNow && !scorer.partnerPool().includes(w)) {
+            var p2 = scorer.partnerPool(); if (!p2.length) { ty.remove(); return; } w = p2[Math.floor(Math.random() * p2.length)];
+          }
+          ty.remove(); bubble("them", w); $("whoSub").textContent = "recalling";
+          if (!lureNow) scorer.partnerSays(w);
+          said++; idx++;
+          var quick = Math.random() < 0.3 && said < total;
+          next(quick ? rnd(1200, 2200) : rnd(5000, 9000) + said * rnd(600, 1400));
+        }, typeMs);
+      }, delayMs);
+    }
+    next(rnd(4000, 7000));
+  }
+
+  function startRecall() {
+    scorer = new Scoring.Scorer(TARGETS, SET.lures);
+    $("msgs").innerHTML = ""; show("chat");
+    $("whoName").textContent = isPartner ? "Partner" : "You";
+    $("whoSub").textContent = isPartner ? "recalling" : "recalling alone";
+    $("avatar").textContent = isPartner ? "\u{1F464}" : "✍️";
+    $("banner").innerHTML = isPartner
+      ? "<b>Enter one word at a time</b>, then tap <b>Submit word</b>. <b>Watch your partner</b> in the chat as you recall."
+      : "<b>Enter one word at a time</b>, then tap <b>Submit word</b>.";
+    bubble("sys", isPartner ? "You're paired with a partner. Recall started." : "Recall started.");
+    running = true; t0 = performance.now();
+    tick = setInterval(function () {
+      var left = DURATION - (performance.now() - t0) / 1000;
+      $("timer").textContent = fmt(left); $("barfill").style.transform = "scaleX(" + Math.max(0, left / DURATION) + ")";
+      if (left <= 0) finish();
+    }, 200);
+    if (isPartner) runPartner();
+    $("word").focus();
+  }
+
+  $("composer").addEventListener("submit", function (e) {
+    e.preventDefault(); if (!running) return;
+    var raw = $("word").value.trim(); if (!raw) { $("word").focus(); return; }
+    if (!Scoring.isSingleWord(raw)) { $("warn").textContent = "One word at a time, please. Enter a single word, then tap Submit."; $("word").focus(); return; }
+    $("warn").textContent = "";
+    scorer.submit(raw);       // no right/wrong feedback during recall
+    bubble("me", raw); $("word").value = ""; $("word").focus();
+  });
+  $("word").addEventListener("input", function () { if ($("warn").textContent) $("warn").textContent = ""; });
+
+  function finish() {
+    if (!running) return; running = false; clearInterval(tick); timers.forEach(clearTimeout);
+    $("word").disabled = true; $("send").disabled = true; $("timer").textContent = "0:00"; $("barfill").style.transform = "scaleX(0)";
+    bubble("sys", "Time's up!");
+    var L = scorer.log;
+    var result = { cond: cond, set: setKey, correct: L.correct, repeats: L.repeats, partnerRepeats: L.partnerRepeats, lures: L.lures, intrusions: L.intrusions, partnerSaid: Object.keys(scorer.partnerSaid) };
+    saved.result = result; store(false, saved);
+    setTimeout(function () { renderReport(result); show("report"); }, 1400);
+  }
+
+  function chips(arr, cls) { return arr.length ? '<div class="chips">' + arr.map(function (w) { return '<span class="chip ' + (cls || "") + '">' + w + "</span>"; }).join("") + "</div>" : ""; }
+  function renderReport(r) {
+    $("rCount").textContent = r.correct.length;
+    var label = r.cond === "partner" ? "With partner" : "Solo";
+    $("rSay").innerHTML = "Say out loud:<br><b>" + label + " &middot; " + r.correct.length + "</b>" +
+      (r.set === "drm" ? "<br>Critical lures: <b>" + r.lures.length + "</b>" : "");
+    var html = '<div class="row"><span>Condition</span><b>' + label + "</b></div>" +
+      '<div class="row"><span>Correct words</span><b>' + r.correct.length + "</b></div>" +
+      '<div class="row"><span>Repeated words (not counted)</span><b>' + (r.repeats.length + r.partnerRepeats.length) + "</b></div>" +
+      '<div class="row"><span>Other words (not on the list)</span><b>' + r.intrusions.length + "</b></div>" +
+      (r.set === "drm" ? '<div class="row"><span>Critical lures</span><b>' + r.lures.length + "</b></div>" : "") +
+      "<h3>Your correct words</h3>" + (chips(r.correct, "ok") || '<div class="chips"><span class="chip">none</span></div>') +
+      (r.lures.length ? "<h3>Critical lures</h3>" + chips(r.lures, "lure") : "") +
+      (r.intrusions.length ? "<h3>Other words</h3>" + chips(r.intrusions) : "") +
+      ((r.repeats.length + r.partnerRepeats.length) ? "<h3>Repeats</h3>" + chips(r.repeats.concat(r.partnerRepeats)) : "");
+    $("rDetails").innerHTML = html;
+  }
+
+  $("start").addEventListener("click", startRecall);
+})();
+</script>
+</body>
+</html>
