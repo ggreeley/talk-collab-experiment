@@ -2,7 +2,7 @@
 
 Live collaborative-recall demo for a talk. Static site, no backend, nothing is stored or sent anywhere.
 
-- `index.html` presenter launcher (pick list, open encoding / summary / participant page).
+- `index.html` presenter launcher. Choose **Categorized list** or **DRM lists** once, and the Encoding and Participant links update to carry that choice (`?set=drm` is appended for DRM), so the encoding slideshow, the QR-code URL it prints, and the phone experiment all use the same word set. From here you open Encoding, Summary, or the participant page (for testing on your own phone) in separate tabs or windows. The Summary link needs no setting.
 - `encoding/` projector page so no word slides are needed: instructions -> 3-2-1 -> 30 words (3 s each, 0.8 s fixation) -> "Now recall" screen with QR code. Keys: Space/click begin, R restart, F fullscreen. Categorized list: random order with no two same-category words adjacent (`?shuffle=0` = fixed round-robin). DRM: blocked by list, list order shuffled, strength order kept within a list. Words display in sans serif. URL options `?set=drm`, `wd`/`fx`/`cd` (ms) for timing. Drop `encoding/qr.png` (or `qr-drm.png` for DRM) to replace the placeholder; the participant URL is printed under it.
 - `experiment/` phone page. Each phone flips a coin (sticky for the browser session via sessionStorage: a refresh keeps it, a fresh QR scan or new tab re-rolls): **solo** or **with simulated partner**. 120 s chat-style recall; scored client-side; report at the end for people to read out.
 - `summary/` presenter page. Type each announced count into the matching column; descriptives, Welch t-test, Cohen's d, and a dot plot / histogram update live. Inline SVG, no CDN, works offline.
@@ -25,13 +25,3 @@ About 9-12 words (front-loaded, never a word you already have); 2-3 "hesitations
 
 ## Scoring rules
 Lowercase/trim; trailing punctuation (e.g. "robin?") is stripped; plurals credited; one-letter typo credited only when both words are 5+ letters and unambiguous. Any duplicate submission is a repeat; words the partner already said earn no credit; non-list words are "other"; DRM critical lures are tallied separately and never count as correct. Partner never says a word the participant already got.
-
-## Deploy (GitHub Pages)
-This repo holds research material, so publish this folder from its own **public** repo:
-```
-cd talk-collab-experiment
-git init -b main && git add . && git commit -m "Collab recall demo"
-gh repo create <name> --public --source . --push
-gh api -X POST repos/<you>/<name>/pages -f "source[branch]=main" -f "source[path]=/"
-```
-Site URL: `https://<you>.github.io/<name>/experiment/` (summary at `/summary/`). Test on a real phone on cellular before the talk.
