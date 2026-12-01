@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Word Recall</title>
 <style>
   :root {
@@ -10,9 +10,11 @@
     --maroon: #7a1f2b; --maroon-dark: #5c1520; --warn: #b3261e;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--bg); color: var(--text);
     font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif; }
-  #app { height: var(--app-h, 100dvh); display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
+  /* Pinned to the visible viewport so the keyboard can't push the chat off-screen. */
+  #app { position: fixed; left: 0; right: 0; top: var(--app-top, 0px); height: var(--app-h, 100dvh);
+    display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
   .screen { display: none; flex: 1; min-height: 0; flex-direction: column; }
   .screen.active { display: flex; }
   h1 { font-family: Georgia, "Times New Roman", serif; color: var(--maroon); font-size: 26px; margin: 0 0 6px; }
@@ -147,8 +149,17 @@
   function show(id) { ["intro", "chat", "report"].forEach(function (s) { $(s).classList.toggle("active", s === id); }); }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
-  function vv() { var h = window.visualViewport ? window.visualViewport.height : window.innerHeight; document.documentElement.style.setProperty("--app-h", h + "px"); }
-  vv(); if (window.visualViewport) window.visualViewport.addEventListener("resize", vv); window.addEventListener("resize", vv);
+  function vv() {
+    var v = window.visualViewport, st = document.documentElement.style;
+    st.setProperty("--app-h", (v ? v.height : window.innerHeight) + "px");
+    st.setProperty("--app-top", (v ? v.offsetTop : 0) + "px");
+    if (window.scrollY) window.scrollTo(0, 0);
+    var m = $("msgs"); if (m) m.scrollTop = m.scrollHeight;
+  }
+  vv();
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", vv); window.visualViewport.addEventListener("scroll", vv); }
+  window.addEventListener("resize", vv); window.addEventListener("scroll", function () { if (window.scrollY) window.scrollTo(0, 0); });
+  $("word").addEventListener("focus", function () { setTimeout(vv, 50); setTimeout(vv, 300); });
 
   // ---------- intro text by condition ----------
   $("mins").textContent = DURATION % 60 === 0 ? (DURATION / 60) + (DURATION === 60 ? " minute" : " minutes") : DURATION + " seconds";
