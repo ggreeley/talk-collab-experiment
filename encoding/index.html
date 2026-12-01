@@ -26,7 +26,7 @@
   #end.active { display:flex; }
   .qrbox { width:min(38vw,70vh); aspect-ratio:1; border:4px dashed var(--cobalt); border-radius:24px; display:grid; place-items:center; text-align:center;
     color:var(--cobalt); font-weight:700; font-size:clamp(20px,2.6vw,38px); background:var(--tint); overflow:hidden; }
-  .qrbox img { width:100%; height:100%; object-fit:contain; display:block; background:#fff; }
+  .qrbox img { width:100%; height:100%; object-fit:contain; display:block; background:#fff; image-rendering:pixelated; }
   .url { font-family:ui-monospace,Menlo,monospace; font-size:clamp(14px,1.6vw,24px); color:var(--muted); margin-top:.8em; word-break:break-all; }
   #end ol { font-size:clamp(22px,2.6vw,38px); }
   .corner { position:fixed; right:14px; bottom:10px; color:var(--muted); font-size:13px; opacity:.7; }
@@ -153,10 +153,11 @@
     $("url").textContent = base + (setKey === "drm" ? "?set=drm" : "");
   }
 
-  // Optional: drop a real QR image at encoding/qr.png (or qr-drm.png) and it replaces the placeholder.
+  // QR image shown on the final screen. Categorized list: qr-experiment.png. DRM: qr-experiment-drm.png
+  // (add one with the ?set=drm URL; until then DRM shows the placeholder).
   var img = $("qrimg");
   img.onload = function () { img.hidden = false; $("qrph").hidden = true; };
-  img.src = setKey === "drm" ? "qr-drm.png" : "qr.png";
+  img.src = setKey === "drm" ? "qr-experiment-drm.png" : "qr-experiment.png";
 
   $("begin").addEventListener("click", begin);
   document.addEventListener("keydown", function (e) {
