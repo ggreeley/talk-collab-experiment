@@ -270,7 +270,10 @@
     $("word").disabled = true; $("send").disabled = true; $("timer").textContent = "0:00"; $("barfill").style.transform = "scaleX(0)";
     bubble("sys", "Time's up!");
     var L = scorer.log;
-    var result = { cond: cond, set: setKey, correct: L.correct, repeats: L.repeats, partnerRepeats: L.partnerRepeats, lures: L.lures, intrusions: L.intrusions, partnerSaid: Object.keys(scorer.partnerSaid), partnerSuggested: suggested, hesitations: hesitations, yesReplies: questionReplies };
+    var sugWord = suggested && suggested !== "anything else?" ? Scoring.normalize(suggested) : null;
+    var result = { cond: cond, set: setKey, correct: L.correct, repeats: L.repeats, partnerRepeats: L.partnerRepeats, lures: L.lures, intrusions: L.intrusions, partnerSaid: Object.keys(scorer.partnerSaid), partnerSuggested: suggested, hesitations: hesitations, yesReplies: questionReplies,
+      // contagion flag: the partner floated a specific non-list word and the participant later typed it
+      suggestedWord: sugWord, adoptedSuggestion: !!sugWord && L.intrusions.indexOf(sugWord) !== -1 };
     saved.result = result; store(false, saved);
     setTimeout(function () { renderReport(result); show("report"); }, 1400);
   }
