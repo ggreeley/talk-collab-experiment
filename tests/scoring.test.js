@@ -40,4 +40,7 @@ assert.ok(S.hasQuestion("peach?") && S.hasQuestion("duck ?") && !S.hasQuestion("
 assert.strictEqual(S.classify("robin?", cat, []).word, "robin");
 assert.strictEqual(S.classify("peach?", cat, []).kind, "other");
 for (const k of ["cat", "drm"]) { const all = [].concat(...Object.values(W[k].groups)); W[k].suggestions.forEach(w => assert.ok(!all.includes(w) && !W[k].lures.includes(w), w)); }
+const s3 = new S.Scorer(cat, []);
+assert.strictEqual(s3.submit("Yes!"), "chat"); assert.strictEqual(s3.submit("no"), "chat");
+assert.strictEqual(s3.log.intrusions.length + s3.log.repeats.length + s3.log.correct.length, 0);
 console.log("scoring tests passed");

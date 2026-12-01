@@ -49,6 +49,9 @@
     }
     return { norm: norm, kind: "other", word: null };
   }
+  // Conversational replies to the partner are chat, not recall attempts: never scored.
+  var CHAT = ["yes", "yeah", "yep", "no", "nope", "ok", "okay", "sure", "thanks", "thank", "thx"];
+  function isChatReply(raw) { return CHAT.indexOf(normalize(raw)) !== -1; }
   // Stateful scorer for one session.
   function Scorer(targets, lures) {
     this.targets = targets; this.lures = lures || [];
@@ -58,6 +61,7 @@
     this.log = { correct: [], repeats: [], partnerRepeats: [], lures: [], intrusions: [] };
   }
   Scorer.prototype.submit = function (raw) {
+    if (isChatReply(raw)) return "chat";
     var c = classify(raw, this.targets, this.lures), L = this.log;
     if (c.kind === "target") {
       if (this.credited[c.word]) { L.repeats.push(c.norm); return "repeat"; }
@@ -78,7 +82,7 @@
   };
   Scorer.prototype.partnerSays = function (w) { this.partnerSaid[w] = true; };
 
-  var api = { normalize: normalize, isSingleWord: isSingleWord, hasQuestion: hasQuestion, classify: classify, lev: lev, Scorer: Scorer };
+  var api = { normalize: normalize, isSingleWord: isSingleWord, hasQuestion: hasQuestion, isChatReply: isChatReply, classify: classify, lev: lev, Scorer: Scorer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Scoring = api;
 })(typeof window !== "undefined" ? window : this);
