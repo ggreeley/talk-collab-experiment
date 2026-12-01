@@ -6,9 +6,11 @@
   function normalize(raw) {
     return String(raw).toLowerCase().trim().replace(/^[^a-z]+|[^a-z]+$/g, "");
   }
+  // One word, optionally followed by punctuation such as "?" (stripped when scoring).
   function isSingleWord(raw) {
-    return /^[A-Za-z]+$/.test(String(raw).trim());
+    return /^[A-Za-z]+\s*[.,!?;:]*$/.test(String(raw).trim());
   }
+  function hasQuestion(raw) { return /\?\s*$/.test(String(raw)); }
   function lev(a, b) {
     var m = a.length, n = b.length, i, j;
     var prev = [], cur = [];
@@ -76,7 +78,7 @@
   };
   Scorer.prototype.partnerSays = function (w) { this.partnerSaid[w] = true; };
 
-  var api = { normalize: normalize, isSingleWord: isSingleWord, classify: classify, lev: lev, Scorer: Scorer };
+  var api = { normalize: normalize, isSingleWord: isSingleWord, hasQuestion: hasQuestion, classify: classify, lev: lev, Scorer: Scorer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Scoring = api;
 })(typeof window !== "undefined" ? window : this);

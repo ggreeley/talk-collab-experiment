@@ -18,8 +18,11 @@ Live collaborative-recall demo for a talk. Static site, no backend, nothing is s
 
 The QR code should point at `.../experiment/` (plus `?set=drm` if using DRM). To re-roll while testing, scan again in a new tab or add `?reset=1`.
 
+## Simulated partner behavior
+About 9-12 words (front-loaded, never a word you already have); 2-3 "hesitations" (typing bubble that vanishes, no message); one low-confidence message at ~50-75% of the recall time ("anything else?" or a non-list word + "?", from `suggestions` in `words.js`); any submission ending in "?" gets "yes!" (always, even for non-list words: an agreeable partner). Admin posts "20 seconds left!" in both conditions.
+
 ## Scoring rules
-Lowercase/trim; plurals credited; one-letter typo credited only when both words are 5+ letters and unambiguous. Any duplicate submission is a repeat; words the partner already said earn no credit; non-list words are "other"; DRM critical lures are tallied separately and never count as correct. Partner never says a word the participant already got.
+Lowercase/trim; trailing punctuation (e.g. "robin?") is stripped; plurals credited; one-letter typo credited only when both words are 5+ letters and unambiguous. Any duplicate submission is a repeat; words the partner already said earn no credit; non-list words are "other"; DRM critical lures are tallied separately and never count as correct. Partner never says a word the participant already got.
 
 ## Deploy (GitHub Pages)
 This repo holds research material, so publish this folder from its own **public** repo:

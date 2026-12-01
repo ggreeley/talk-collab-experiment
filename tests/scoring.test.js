@@ -35,4 +35,9 @@ const s2 = new S.Scorer(drm, W.drm.lures);
 assert.strictEqual(s2.submit("sleep"), "lure"); assert.strictEqual(s2.submit("sleep"), "repeat");
 assert.strictEqual(s2.log.correct.length, 0);
 assert.ok(S.isSingleWord("robin") && !S.isSingleWord("robin duck") && !S.isSingleWord("a,b"));
+assert.ok(S.isSingleWord("peach?") && S.isSingleWord("peach ?") && S.isSingleWord("robin!") && !S.isSingleWord("?") && !S.isSingleWord("robin? duck"));
+assert.ok(S.hasQuestion("peach?") && S.hasQuestion("duck ?") && !S.hasQuestion("duck"));
+assert.strictEqual(S.classify("robin?", cat, []).word, "robin");
+assert.strictEqual(S.classify("peach?", cat, []).kind, "other");
+for (const k of ["cat", "drm"]) { const all = [].concat(...Object.values(W[k].groups)); W[k].suggestions.forEach(w => assert.ok(!all.includes(w) && !W[k].lures.includes(w), w)); }
 console.log("scoring tests passed");

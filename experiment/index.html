@@ -191,35 +191,45 @@
   function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
 
   // ---------- simulated partner ----------
+  var busy = false, hesitations = 0, suggested = null, questionReplies = 0;
+  // Show the typing indicator for ms, then run fn. Only one typing bubble at a time.
+  function withTyping(ms, fn) {
+    if (!running) return;
+    if (busy) { later(function () { withTyping(ms, fn); }, 700); return; }
+    busy = true; var ty = typingBubble(); $("whoSub").textContent = "typing...";
+    later(function () { ty.remove(); busy = false; $("whoSub").textContent = "recalling"; if (running) fn(); }, ms);
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   // ~9-12 words, front-loaded: gaps start ~6s and grow; occasional quick second word.
   function runPartner() {
     var total = Math.round(rnd(9, 12)), said = 0, idx = 0;
     var lureAt = LURE_ON ? Math.round(rnd(2, 5)) : -1;
-    function next(delayMs) {
+    function nextWord(delayMs) {
       if (!running || said >= total) return;
       later(function () {
-        if (!running) return;
-        var pool = scorer.partnerPool(), w, lureNow = (idx === lureAt);
-        if (lureNow) { var L = SET.lures.filter(function (l) { return !scorer.seenOther["lure:" + l]; }); w = L[Math.floor(Math.random() * L.length)]; }
-        if (!w) { if (!pool.length) return; w = pool[Math.floor(Math.random() * pool.length)]; }
-        var ty = typingBubble(), typeMs = rnd(900, 1800) + w.length * 90;
-        $("whoSub").textContent = "typing...";
-        later(function () {
-          if (!running) { ty.remove(); return; }
-          // re-check: participant may have just submitted this word while partner was "typing"
-          if (!lureNow && !scorer.partnerPool().includes(w)) {
-            var p2 = scorer.partnerPool(); if (!p2.length) { ty.remove(); return; } w = p2[Math.floor(Math.random() * p2.length)];
-          }
-          ty.remove(); bubble("them", w); $("whoSub").textContent = "recalling";
+        withTyping(rnd(1200, 2400), function () {
+          var w, lureNow = (idx === lureAt);
+          if (lureNow) { var L = SET.lures.filter(function (l) { return !scorer.seenOther["lure:" + l]; }); if (L.length) w = pick(L); else lureNow = false; }
+          if (!w) { var pool = scorer.partnerPool(); if (!pool.length) return; w = pick(pool); }   // never a word the participant already has
+          bubble("them", w);
           if (!lureNow) scorer.partnerSays(w);
           said++; idx++;
-          var quick = Math.random() < 0.3 && said < total;
-          next(quick ? rnd(1200, 2200) : rnd(5000, 9000) + said * rnd(600, 1400));
-        }, typeMs);
+          nextWord(Math.random() < 0.3 && said < total ? rnd(1200, 2200) : rnd(5000, 9000) + said * rnd(600, 1400));
+        });
       }, delayMs);
     }
-    next(rnd(4000, 7000));
+    nextWord(rnd(4000, 7000));
+    // hesitation: typing bubble that vanishes with no message (2-3 per session)
+    for (var h = Math.random() < 0.5 ? 2 : 3; h > 0; h--) later(function () { withTyping(rnd(2000, 4000), function () { hesitations++; }); }, rnd(0.15, 0.8) * DURATION * 1000);
+    // low-confidence suggestion later in recall: "anything else?" or a non-list word with "?"
+    later(function () {
+      var bank = (SET.suggestions || []).filter(function (w) { return !scorer.seenOther[w]; });
+      var text = (Math.random() < 0.5 || !bank.length) ? "anything else?" : pick(bank) + "?";
+      withTyping(rnd(1500, 2500), function () { suggested = text; bubble("them", text); });
+    }, rnd(0.5, 0.75) * DURATION * 1000);
   }
+  // Overly confident/supportive partner: any "?" submission gets "yes!"
+  function replyYes() { withTyping(rnd(800, 1500), function () { questionReplies++; bubble("them", "yes!"); }); }
 
   function startRecall() {
     scorer = new Scoring.Scorer(TARGETS, SET.lures);
@@ -231,6 +241,7 @@
       ? "<b>Enter one word at a time</b>, then tap <b>Submit word</b>. <b>Watch your partner</b> in the chat as you recall."
       : "<b>Enter one word at a time</b>, then tap <b>Submit word</b>.";
     bubble("sys", isPartner ? "You're paired with a partner. Recall started." : "Recall started.");
+    busy = false; hesitations = 0; suggested = null; questionReplies = 0; warned = false;
     running = true; t0 = performance.now();
     tick = setInterval(function () {
       var left = DURATION - (performance.now() - t0) / 1000;
@@ -249,15 +260,17 @@
     $("warn").textContent = "";
     scorer.submit(raw);       // no right/wrong feedback during recall
     bubble("me", raw); $("word").value = ""; $("word").focus();
+    if (isPartner && Scoring.hasQuestion(raw)) replyYes();
   });
   $("word").addEventListener("input", function () { if ($("warn").textContent) $("warn").textContent = ""; });
 
   function finish() {
-    if (!running) return; running = false; clearInterval(tick); timers.forEach(clearTimeout);
+    if (!running) return; running = false; clearInterval(tick); timers.forEach(clearTimeout); busy = false;
+    [].forEach.call(document.querySelectorAll(".b.typing"), function (e) { e.remove(); });
     $("word").disabled = true; $("send").disabled = true; $("timer").textContent = "0:00"; $("barfill").style.transform = "scaleX(0)";
     bubble("sys", "Time's up!");
     var L = scorer.log;
-    var result = { cond: cond, set: setKey, correct: L.correct, repeats: L.repeats, partnerRepeats: L.partnerRepeats, lures: L.lures, intrusions: L.intrusions, partnerSaid: Object.keys(scorer.partnerSaid) };
+    var result = { cond: cond, set: setKey, correct: L.correct, repeats: L.repeats, partnerRepeats: L.partnerRepeats, lures: L.lures, intrusions: L.intrusions, partnerSaid: Object.keys(scorer.partnerSaid), partnerSuggested: suggested, hesitations: hesitations, yesReplies: questionReplies };
     saved.result = result; store(false, saved);
     setTimeout(function () { renderReport(result); show("report"); }, 1400);
   }

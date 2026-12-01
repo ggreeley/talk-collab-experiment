@@ -12,7 +12,9 @@
         clothing:    ["jacket", "scarf", "sweater", "belt", "mitten", "apron"],
         fruits:      ["apple", "pear", "lemon", "grape", "cherry", "melon"]
       },
-      lures: []
+      lures: [],
+      // Plausible non-list words the partner may float as "word?" (never on the list)
+      suggestions: ["peach", "trumpet", "sparrow", "pants", "screwdriver", "plum"]
     },
     drm: {
       label: "DRM lists (5 lures x 6 associates; lures are NOT studied)",
@@ -24,7 +26,9 @@
         anger:    ["mad", "fear", "hate", "rage", "temper", "fury"],
         mountain: ["hill", "valley", "climb", "summit", "top", "peak"]
       },
-      lures: ["sleep", "needle", "chair", "anger", "mountain"]
+      lures: ["sleep", "needle", "chair", "anger", "mountain"],
+      // Unstudied associates (not on the list, not critical lures)
+      suggestions: ["blanket", "slumber", "thimble", "sofa", "glacier", "hatred"]
     }
   };
   if (typeof module !== "undefined" && module.exports) module.exports = WORD_SETS;
